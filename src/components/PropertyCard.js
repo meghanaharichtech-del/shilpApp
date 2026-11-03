@@ -1,3 +1,4 @@
+import { categoryChipColors, statusChipColors } from "../utils/propertyChipColors";
 import { formatPropertyPrice } from '../utils/propertyPrice';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import React from "react";
@@ -44,7 +45,7 @@ export default function PropertyCard({ project: item, onPress }) {
     return (
       <Pressable
         style={styles.projectCard}
-        android_ripple={{ color: "#x" }}
+        android_ripple={{ color: "transparent" }}
         onPress={onPress}
       >
         <View style={styles.imageWrap}>
@@ -56,7 +57,7 @@ export default function PropertyCard({ project: item, onPress }) {
           <View
             style={[
               styles.statusPill,
-              item.status === "ready-possession" && styles.readyDot,
+              { backgroundColor: statusChipColors(item.status).backgroundColor },
             ]}
           >
             {/* <View
@@ -68,12 +69,7 @@ export default function PropertyCard({ project: item, onPress }) {
             <Text
               style={[
                 styles.statusText,
-                {
-                  color:
-                    item.status === "ready-possession"
-                      ? theme.colors.purewhiteBackground
-                      : theme.colors.subText,
-                },
+                { color: statusChipColors(item.status).color },
               ]}
             >
               {statusLabel(item.status)}
@@ -92,13 +88,13 @@ export default function PropertyCard({ project: item, onPress }) {
               {location}
             </Text>
           </View>
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryText}>
+          <View style={[styles.categoryPill, { backgroundColor: categoryChipColors(item.category || item.projectType).backgroundColor }]}>
+            <Text style={[styles.categoryText, { color: categoryChipColors(item.category || item.projectType).color }]}>
               {item.projectType || item.category || "Project"}
             </Text>
           </View>
           <View style={styles.priceRow}>
-              <Text style={styles.priceText}>{price || "Price on request"}</Text>
+              <Text style={styles.priceText}>{price || "Price on Application"}</Text>
             </View>
         </View>
         <View style={styles.cardActions}>

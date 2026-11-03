@@ -1,3 +1,8 @@
+import { useFocusEffect } from "@react-navigation/native";
+import ProjectFiltersModal from "../components/ProjectFiltersModal";
+import { apiRequest, apiError } from "../utils/brokerApi";
+import { categoryChipColors, statusChipColors } from "../utils/propertyChipColors";
+import { loadCurrentProjects, paginateProjects } from "../utils/currentProjects";
 import { projectRequestCache } from "../utils/requestCache";
 import { formatPropertyPrice } from "../utils/propertyPrice";
 import { resolveMediaUrl } from "../utils/mediaUrl";
@@ -16,7 +21,6 @@ import {
   Easing,
   FlatList,
   Image,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -30,7 +34,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Bell,
-  Check,
   MapPin,
   Search,
   Heart,
@@ -40,7 +43,7 @@ import {
   X,
 } from "lucide-react-native";
 import axios from "axios";
-import { PROJECTS_API } from "../utils/ApiHelper";
+import { PROJECTS_API, BANNERS_API } from "../utils/ApiHelper";
 import { theme } from "../utils/theme";
 import { isDebug, StorageUtils } from "../utils/StorageUtils";
 import NotificationBadge from "../components/NotificationBadge";
@@ -49,25 +52,9 @@ import { useDataRefresh } from "../context/DataRefreshContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const FALLBACK_IMAGE = require("../assets/defaultnoimg.png");
-const BANNER_IMAGES = [
-  require("../assets/BannerImg1.png"),
-  require("../assets/BannerImg2.png"),
-  require("../assets/BannerImg3.png"),
-];
 const BANNER_AUTO_SLIDE_DURATION = 3500;
 const ACTIVE_DOT_WIDTH = 28;
 const PAGE_SIZE = 20;
-const SORT_OPTIONS = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "price-low", label: "Price: low to high" },
-  { value: "price-high", label: "Price: high to low" },
-];
-const STATUS_OPTIONS = [
-  { value: "all", label: "All statuses" },
-  { value: "under-construction", label: "Under construction" },
-  { value: "coming-soon", label: "Coming soon" },
-];
 const firstImage = (project) =>
   project?.bannerImage ||
   project?.gallery?.[0] ||
@@ -90,7 +77,11 @@ const statusLabel = (status) => {
 const HomeScreen = ({ navigation, route, searchMode = false }) => {
   const { unreadCount } = useNotifications();
   const { refreshVersion } = useDataRefresh();
+  const workingArea = searchMode ? route?.params?.workingArea : undefined;
   const [projects, setProjects] = useState([]);
+  const [banners, setBanners] = useState([]);
+  const [bannerError, setBannerError] = useState('');
+  const bannerRequest = useRef(0);
   const [pagination, setPagination] = useState(null);
   const [query, setQuery] = useState(route?.params?.query || "");
   
@@ -99,7 +90,7 @@ const HomeScreen = ({ navigation, route, searchMode = false }) => {
   const loadingMoreRef = useRef(false);
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortOption, setSortOption] = useState("newest");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(() => searchMode ? route?.params?.status || "all" : "all");
   const [showFilters, setShowFilters] = useState(
     () => Boolean(searchMode && route?.params?.openFilters),
   );
@@ -134,6 +125,30 @@ const HomeScreen = ({ navigation, route, searchMode = false }) => {
       return () => clearTimeout(timer);
     }
   }, [searchMode, route?.params?.autoFocus, route?.params?.searchKey]);
+
+  const loadHomeBanners = useCallback(async (signal) => {
+    const request = ++bannerRequest.current;
+    try {
+      const data = await apiRequest(BANNERS_API, 'get', undefined, true, { signal });
+      if (signal?.aborted || request !== bannerRequest.current) return;
+      if (!Array.isArray(data?.banners)) throw new Error('Unable to read home banners.');
+      setBanners([...data.banners].sort((a, b) => Number(a.priority ?? 0) - Number(b.priority ?? 0)));
+      setBannerError('');
+      setSlideIndex(0);
+      slideIndexRef.current = 0;
+      carouselRef.current?.scrollTo({ x: 0, animated: false });
+    } catch (error) {
+      if (!signal?.aborted && request === bannerRequest.current) setBannerError(apiError(error));
+    }
+  }, []);
+  useFocusEffect(useCallback(() => {
+    // Re-fetch when the shared refresh version changes while Home is focused.
+    void refreshVersion;
+    if (searchMode) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => { void loadHomeBanners(controller.signal); }, 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [searchMode, refreshVersion, loadHomeBanners]));
 
   const loadProjects = useCallback(
     async (
@@ -172,13 +187,22 @@ const HomeScreen = ({ navigation, route, searchMode = false }) => {
           "price-low": "price",
           "price-high": "-price",
         };
+        if (workingArea) params.workingArea = workingArea;
         params.sort = searchMode ? sortBy[sortOption] : "-createdAt";
         if (searchMode && searchText.trim()) params.search = searchText.trim();
         if (searchMode && category !== "All")
           params.category = category.toLowerCase();
-        if (searchMode && statusFilter !== "all") params.status = statusFilter;
+        if (searchMode && statusFilter !== "all" && statusFilter !== "current") params.status = statusFilter;
 
-        const responseData = await projectRequestCache.load(accessToken, `${PROJECTS_API}:${JSON.stringify(params)}`, async () => {
+        const currentOnly = searchMode && statusFilter === "current";
+        const cacheParams = currentOnly ? { ...params, page: 1, limit: 100, status: "current" } : params;
+        const cachedData = await projectRequestCache.load(accessToken, `${PROJECTS_API}:${JSON.stringify(cacheParams)}`, async () => {
+          if (currentOnly) {
+            return loadCurrentProjects(async (pageParams) => {
+              const response = await axios.get(PROJECTS_API, { params: pageParams, timeout: 30000, headers: { Authorization: `Bearer ${accessToken}` } });
+              return response.data;
+            }, params);
+          }
           const response = await axios.get(PROJECTS_API, {
             params,
             timeout: 30000,
@@ -187,6 +211,7 @@ const HomeScreen = ({ navigation, route, searchMode = false }) => {
           if (!response.data?.success) throw new Error("Unable to load projects.");
           return response.data;
         }, { force: isRefresh });
+        const responseData = currentOnly ? paginateProjects(cachedData, page, params.limit) : cachedData;
         const response = { data: responseData };
         isDebug && console.log("--------", response.data);
 isDebug && console.log("-------- listinggggg", response.data);
@@ -231,7 +256,7 @@ isDebug && console.log("-------- listinggggg", response.data);
         }
       }
     },
-    [searchMode, sortOption, statusFilter],
+    [searchMode, sortOption, statusFilter, workingArea],
   );
 
   useEffect(() => {
@@ -270,8 +295,8 @@ isDebug && console.log("-------- listinggggg", response.data);
 
     anim.start(({ finished }) => {
       if (finished) {
-        if (carouselWidth <= 0 || BANNER_IMAGES.length <= 1) return;
-        const next = (slideIndexRef.current + 1) % BANNER_IMAGES.length;
+        if (carouselWidth <= 0 || banners.length <= 1) return;
+        const next = (slideIndexRef.current + 1) % banners.length;
         isAutoScrollingRef.current = true;
         carouselRef.current?.scrollTo({
           x: next * carouselWidth,
@@ -282,16 +307,16 @@ isDebug && console.log("-------- listinggggg", response.data);
     });
 
     return anim;
-  }, [carouselWidth, progressAnim]);
+  }, [carouselWidth, progressAnim, banners.length]);
 
   // Auto-slide banner carousel with animated progress bar
   useEffect(() => {
-    if (carouselWidth <= 0 || BANNER_IMAGES.length <= 1) return;
+    if (carouselWidth <= 0 || banners.length <= 1) return;
     const anim = startProgressAnimation();
     return () => {
       anim.stop();
     };
-  }, [slideIndex, carouselWidth, startProgressAnimation]);
+  }, [slideIndex, carouselWidth, startProgressAnimation, banners.length]);
 
   const onBannerScrollBeginDrag = useCallback(() => {
     isAutoScrollingRef.current = false;
@@ -308,7 +333,7 @@ isDebug && console.log("-------- listinggggg", response.data);
       const newIndex = Math.round(
         event.nativeEvent.contentOffset.x / carouselWidth,
       );
-      if (newIndex >= 0 && newIndex < BANNER_IMAGES.length) {
+      if (newIndex >= 0 && newIndex < banners.length) {
         if (newIndex === slideIndex) {
           startProgressAnimation();
         } else {
@@ -316,11 +341,11 @@ isDebug && console.log("-------- listinggggg", response.data);
         }
       }
     },
-    [carouselWidth, slideIndex, startProgressAnimation],
+    [carouselWidth, slideIndex, startProgressAnimation, banners.length],
   );
 
   const categories = useMemo(
-    () => ["All", "Residential", "Commercial", "Mixed", "Plot"],
+    () => ["All", "Residential", "Commercial", "Plot"],
     [],
   );
 
@@ -406,7 +431,7 @@ isDebug && console.log("-------- listinggggg", response.data);
           <View
             style={[
               styles.statusPill,
-              item.status === "ready-possession" && styles.readyDot,
+              { backgroundColor: statusChipColors(item.status).backgroundColor },
             ]}
           >
             {/* <View
@@ -418,12 +443,7 @@ isDebug && console.log("-------- listinggggg", response.data);
             <Text
               style={[
                 styles.statusText,
-                {
-                  color:
-                    item.status === "ready-possession"
-                      ? theme.colors.purewhiteBackground
-                      : theme.colors.subText,
-                },
+                { color: statusChipColors(item.status).color },
               ]}
             >
               {statusLabel(item.status)}
@@ -442,13 +462,13 @@ isDebug && console.log("-------- listinggggg", response.data);
               {location}
             </Text>
           </View>
-          <View style={styles.categoryPill}>
-            <Text style={styles.categoryText}>
+          <View style={[styles.categoryPill, { backgroundColor: categoryChipColors(item.category || item.projectType).backgroundColor }]}>
+            <Text style={[styles.categoryText, { color: categoryChipColors(item.category || item.projectType).color }]}>
               {item.projectType || item.category || "Project"}
             </Text>
           </View>
           <View style={styles.priceRow}>
-            <Text style={styles.priceText}>{price || "Price on request"}</Text>
+            <Text style={styles.priceText}>{price || "Price on Application"}</Text>
             <View style={{ flex: 1 }} />
             <FavoriteHeartButton project={item} />
           </View>
@@ -535,7 +555,7 @@ isDebug && console.log("-------- listinggggg", response.data);
         }
         style={[
           styles.filterButton,
-          (sortOption !== "newest" || statusFilter !== "all") && styles.filterButtonSelected,
+          (sortOption !== "newest" || statusFilter !== "all" || activeCategory !== "All") && styles.filterButtonSelected,
         ]}
       >
         <SlidersHorizontal size={22} color="#141414" />
@@ -668,7 +688,7 @@ isDebug && console.log("-------- listinggggg", response.data);
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => loadProjects(query, activeCategory, true)}
+              onRefresh={() => { void loadProjects(query, activeCategory, true); if (!searchMode) void loadHomeBanners(); }}
               tintColor="#FA7200"
             />
           }
@@ -680,7 +700,8 @@ isDebug && console.log("-------- listinggggg", response.data);
                   updatePinnedSearch(listOffsetRef.current);
                 }}
               >
-                <View
+                {bannerError ? <Pressable accessibilityRole="button" onPress={() => { void loadHomeBanners(); }} style={{ padding: 12 }}><Text style={styles.emptyText}>{bannerError} · Tap to retry banners</Text></Pressable> : null}
+                {banners.length > 0 && <View
                   style={styles.carouselWrap}
                   onLayout={(event) =>
                     setCarouselWidth(event.nativeEvent.layout.width)
@@ -695,25 +716,29 @@ isDebug && console.log("-------- listinggggg", response.data);
                     onScrollBeginDrag={onBannerScrollBeginDrag}
                     onMomentumScrollEnd={onBannerMomentumScrollEnd}
                   >
-                    {BANNER_IMAGES.map((image, index) => (
-                      <View
-                        key={`banner-${index}`}
+                    {banners.map((banner, index) => (
+                      <Pressable
+                        key={banner._id || `banner-${index}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`View ${banner.project?.name || banner.title}`}
+                        onPress={() => navigation.navigate("PropertyDetailScreen", { project: banner.project })}
                         style={[
                           styles.slide,
                           carouselWidth > 0 && { width: carouselWidth },
                         ]}
                       >
                         <Image
-                          source={image}
+                          source={imageSource(banner.imageUrl)}
+                          defaultSource={FALLBACK_IMAGE}
                           style={styles.banner}
-                          resizeMode="cover"
+                          resizeMode="stretch"
                         />
-                      </View>
+                      </Pressable>
                     ))}
                   </ScrollView>
-                  {BANNER_IMAGES.length > 1 && (
+                  {banners.length > 1 && (
                     <View style={styles.dots}>
-                      {BANNER_IMAGES.map((_, index) => {
+                      {banners.map((_, index) => {
                         const isActive = index === slideIndex;
                         return (
                           <Pressable
@@ -750,7 +775,7 @@ isDebug && console.log("-------- listinggggg", response.data);
                       })}
                     </View>
                   )}
-                </View>
+                </View>}
               </View>
             )
           }
@@ -792,75 +817,7 @@ isDebug && console.log("-------- listinggggg", response.data);
           <View style={styles.pinnedSearchRow}>{renderSearchRow()}</View>
         )}
       </View>
-      <Modal
-        visible={showFilters}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowFilters(false)}
-      >
-        <Pressable
-          style={styles.filterOverlay}
-          onPress={() => setShowFilters(false)}
-        >
-          <Pressable style={styles.filterSheet} onPress={() => {}}>
-            <View style={styles.filterHeader}>
-              <Text style={styles.filterTitle}>Filter projects</Text>
-              <Pressable
-                accessibilityLabel="Close filters"
-                onPress={() => setShowFilters(false)}
-              >
-                <X size={20} color="#555555" />
-              </Pressable>
-            </View>
-            <Text style={styles.filterSectionTitle}>Sort by</Text>
-            {SORT_OPTIONS.map((option) => (
-              <Pressable
-                key={option.value}
-                onPress={() => {
-                  setSortOption(option.value);
-                  setShowFilters(false);
-                }}
-                style={styles.sortRow}
-              >
-                <Text
-                  style={[
-                    styles.sortLabel,
-                    sortOption === option.value && styles.sortLabelActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-                {sortOption === option.value ? (
-                  <Check size={19} color={theme.colors.orangeColor} />
-                ) : null}
-              </Pressable>
-            ))}
-            <Text style={styles.filterSectionTitle}>Project status</Text>
-            {STATUS_OPTIONS.map((option) => (
-              <Pressable
-                key={option.value}
-                onPress={() => {
-                  setStatusFilter(option.value);
-                  setShowFilters(false);
-                }}
-                style={styles.sortRow}
-              >
-                <Text
-                  style={[
-                    styles.sortLabel,
-                    statusFilter === option.value && styles.sortLabelActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-                {statusFilter === option.value ? (
-                  <Check size={19} color={theme.colors.orangeColor} />
-                ) : null}
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {showFilters && <ProjectFiltersModal visible={showFilters} onClose={() => setShowFilters(false)} category={activeCategory} status={statusFilter} sort={sortOption} onApply={filters => { setActiveCategory(filters.category); setStatusFilter(filters.status); setSortOption(filters.sort); }} />}
     </SafeAreaView>
   );
 };
@@ -921,20 +878,20 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   dot: {
-    backgroundColor: "rgba(255,255,255,0.42)",
+    backgroundColor: theme.colors.grayiconcolor,
     borderRadius: 3,
     height: 4,
     width: 10,
   },
   activeDotTrack: {
-    backgroundColor: "rgba(255,255,255,0.38)",
+    backgroundColor: theme.colors.grayiconcolor,
     borderRadius: 3,
     height: 4,
     overflow: "hidden",
     width: ACTIVE_DOT_WIDTH,
   },
   activeDotFill: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#121212",
     borderRadius: 3,
     height: "100%",
   },
@@ -1118,7 +1075,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   imageWrap: { borderRadius: 8, overflow: "hidden", width: "40%" },
-  projectImage: { height: "100%", width: "100%" },
+  projectImage: { height: "100%", width: "100%", resizeMode: "stretch" },
   statusPill: {
     alignItems: "center",
     backgroundColor: theme.colors.bordergray,

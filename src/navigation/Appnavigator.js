@@ -17,6 +17,7 @@ import PropertyDetailScreen from '../screens/PropertyDetailScreen';
 import NotificationScreen from '../screens/NotificationScreen';
 import { useNotifications } from '../context/NotificationContext';
 import SettingsScreen from '../screens/SettingsScreen';
+import SupportWebViewScreen from '../screens/SupportWebViewScreen';
 import InAppNotificationBanner from '../components/InAppNotificationBanner';
 import SearchScreen from '../screens/SearchScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
@@ -29,10 +30,10 @@ export default function AppNavigator() {
   const [currentRoute, setCurrentRoute] = useState('SplashScreen');
   const { clearNotifications, latestNotification, dismissLatestNotification } = useNotifications();
 
-  useEffect(() => onSessionExpired(() => {
+  useEffect(() => onSessionExpired((message) => {
     clearNotifications();
     if (navigationRef.isReady()) {
-      navigationRef.resetRoot({ index: 0, routes: [{ name: 'LoginScreen' }] });
+      navigationRef.resetRoot({ index: 0, routes: [{ name: 'LoginScreen', params: { sessionMessage: message } }] });
     }
   }), [clearNotifications, navigationRef]);
 
@@ -60,6 +61,7 @@ export default function AppNavigator() {
           <Stack.Screen name="BottomTab" component={BottomTab} />
           <Stack.Screen name="ProfileEditScreen" component={ProfileEditScreen} />
           <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
+          <Stack.Screen name="SupportWebViewScreen" component={SupportWebViewScreen} />
           <Stack.Screen name="DeleteAccountScreen" component={DeleteAccountScreen} />
           <Stack.Screen name="PropertyDetailScreen" component={PropertyDetailScreen} />
           <Stack.Screen name='NotificationScreen' component={NotificationScreen} />

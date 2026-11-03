@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react'
+import React, { useRef, useState, useCallback } from 'react'
 import {
   StyleSheet,
   Text,
@@ -6,12 +6,15 @@ import {
   ImageBackground,
   TouchableOpacity,
   Dimensions,
-  StatusBar,
+  Animated,
+  Easing,
+  AppState,
   FlatList,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useFocusEffect } from '@react-navigation/native'
 import { theme } from '../utils/theme'
-const { width, height } = Dimensions.get('window')
+const { width } = Dimensions.get('window')
 
 const DATA = [
 {
@@ -38,29 +41,38 @@ const OnboardingScreen1 = ({ navigation }) => {
   const flatListRef = useRef(null)
   const [currentIndex, setCurrentIndex] = useState(0)
 
-  const onViewableItemsChanged = useCallback(({ viewableItems }) => {
-    if (viewableItems.length > 0) {
-      setCurrentIndex(viewableItems[0].index ?? 0)
-    }
-  }, [])
-
-  const viewabilityConfig = useRef({
-    viewAreaCoveragePercentThreshold: 50,
-  })
-
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const nextIndex = (currentIndex + 1) % DATA.length
-      try {
-        flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true })
-      } catch (e) {
-
+  const [progress] = useState(() => new Animated.Value(0))
+  const startProgress = useCallback(() => {
+    progress.stopAnimation()
+    progress.setValue(0)
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 3500,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    })
+    animation.start(({ finished }) => {
+      if (finished && navigation.isFocused() && AppState.currentState === 'active') {
+        flatListRef.current?.scrollToIndex({ index: (currentIndex + 1) % DATA.length, animated: true })
       }
-    }, 3000)
+    })
+    return () => animation.stop()
+  }, [currentIndex, navigation, progress])
 
-    return () => clearInterval(interval)
-  }, [currentIndex])
+  useFocusEffect(useCallback(() => {
+    let stop = startProgress()
+    const subscription = AppState.addEventListener('change', state => {
+      stop()
+      if (state === 'active') stop = startProgress()
+    })
+    return () => { stop(); subscription.remove() }
+  }, [startProgress]))
+
+  const onMomentumScrollEnd = useCallback(event => {
+    const index = Math.max(0, Math.min(DATA.length - 1, Math.round(event.nativeEvent.contentOffset.x / width)))
+    if (index === currentIndex) startProgress()
+    else setCurrentIndex(index)
+  }, [currentIndex, startProgress])
 
   const handleButton = useCallback(() => {
     if (currentIndex === DATA.length - 1) {
@@ -69,12 +81,13 @@ const OnboardingScreen1 = ({ navigation }) => {
         routes: [{ name: 'LoginScreen' }],
       })
     } else {
+      progress.stopAnimation()
       const nextIndex = currentIndex + 1
       try {
         flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true })
-      } catch (e) { }
+      } catch { startProgress() }
     }
-  }, [currentIndex])
+  }, [currentIndex, navigation, progress, startProgress])
 
   const renderItem = useCallback(({ item }) => {
     return (
@@ -111,8 +124,8 @@ const OnboardingScreen1 = ({ navigation }) => {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={viewabilityConfig.current}
+        onScrollBeginDrag={() => progress.stopAnimation()}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         getItemLayout={getItemLayout}
         scrollEventThrottle={16}
         bounces={false}
@@ -120,10 +133,11 @@ const OnboardingScreen1 = ({ navigation }) => {
       <SafeAreaView style={styles.overlayContainer} edges={['bottom']}>
         <View style={styles.dotsContainer}>
           {DATA.map((_, index) => (
-            <View
-              key={index}
-              style={[styles.dot, currentIndex === index && styles.dotActive]}
-            />
+            <View key={index} style={[styles.dot, currentIndex === index && styles.dotActive]}>
+              {currentIndex === index && <Animated.View style={[styles.dotFill, {
+                width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+              }]} />}
+            </View>
           ))}
         </View>
         <TouchableOpacity
@@ -201,11 +215,14 @@ const styles = StyleSheet.create({
   },
 
   dotActive: {
-    width: 25,
+    width: 32,
     height: 8,
     borderRadius: 5,
-    backgroundColor: '#121212',
+    backgroundColor: theme.colors.grayiconcolor,
+    overflow: 'hidden',
   },
+
+  dotFill: { height: '100%', borderRadius: 5, backgroundColor: '#121212' },
 
   button: {
     backgroundColor: '#191919',

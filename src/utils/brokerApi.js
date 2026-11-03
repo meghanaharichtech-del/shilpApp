@@ -35,6 +35,7 @@ export async function apiRequest(
       method,
       data: body,
       timeout: 30000,
+      signal: options.signal,
       headers: token
         ? {
             Authorization: `Bearer ${token}`,
@@ -53,7 +54,7 @@ export async function apiRequest(
     ) {
       await StorageUtils.removeItem("userData");
       await StorageUtils.removeItem("brokerProfile");
-      sessionExpiredListeners.forEach((listener) => listener());
+      sessionExpiredListeners.forEach((listener) => listener(error?.response?.data?.error || "Your session has expired. Please sign in again."));
     }
     throw error;
   }

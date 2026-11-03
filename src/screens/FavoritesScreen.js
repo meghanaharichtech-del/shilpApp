@@ -1,3 +1,4 @@
+import { categoryChipColors, statusChipColors, propertyStatusLabel } from "../utils/propertyChipColors";
 import { formatPropertyPrice } from '../utils/propertyPrice';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 import FavoriteHeartOverlay from "../components/FavoriteHeartOverlay";
@@ -53,7 +54,7 @@ function FavoriteCard({ item, navigation }) {
         source={isFailed || !imageUrl ? FALLBACK_IMAGE : imageSource(imageUrl)}
         style={styles.image}
         defaultSource={FALLBACK_IMAGE}
-        resizeMode="cover"
+        resizeMode="stretch"
         onError={() => setFailedUrl(imageUrl)}
       />
       <View style={styles.info}>
@@ -66,10 +67,15 @@ function FavoriteCard({ item, navigation }) {
             {item.address || "Location pending"}
           </Text>
         </View>
-        <View style={styles.categoryPill}>
-          <Text style={styles.categoryText}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <View style={[styles.categoryPill, { backgroundColor: categoryChipColors(item.category || item.projectType).backgroundColor }]}>
+          <Text style={[styles.categoryText, { color: categoryChipColors(item.category || item.projectType).color }]}>
             {item.projectType || item.category || "Project"}
           </Text>
+        </View>
+          {item.status ? <View style={[styles.categoryPill, { backgroundColor: statusChipColors(item.status).backgroundColor }]}>
+            <Text style={[styles.categoryText, { color: statusChipColors(item.status).color }]}>{propertyStatusLabel(item.status)}</Text>
+          </View> : null}
         </View>
         <View
           style={{
@@ -80,7 +86,7 @@ function FavoriteCard({ item, navigation }) {
           }}
         >
             <Text style={styles.priceText}>
-              {price || "Price on request"}
+              {price || "Price on Application"}
             </Text>
           <FavoriteHeartButton
             project={item}

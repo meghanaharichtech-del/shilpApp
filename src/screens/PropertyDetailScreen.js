@@ -1,3 +1,4 @@
+import { categoryChipColors, statusChipColors } from "../utils/propertyChipColors";
 import { formatPropertyPrice } from '../utils/propertyPrice';
 import UnitAvailability from '../components/UnitAvailability';
 import PropertySocialLinks from '../components/PropertySocialLinks';
@@ -411,6 +412,13 @@ const PropertyDetailScreen = ({ navigation, route }) => {
 
   // Modal states
   const [activeModal, setActiveModal] = useState(null);
+  // Fetch fresh unit data on reopening the screen and while inventory is visible.
+  useEffect(() => navigation.addListener('focus', () => setRefreshRequest(v => v + 1)), [navigation]);
+  useEffect(() => {
+    if (activeModal !== 'units') return;
+    const timer = setInterval(() => setRefreshRequest(v => v + 1), 30000);
+    return () => clearInterval(timer);
+  }, [activeModal]);
   const [resourceError, setResourceError] = useState(null);
   const openResource = async (url) => {
     if (!url) return;
@@ -419,7 +427,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
   };
   const [galleryFilter, setGalleryFilter] = useState("all");
 
-  const openModal = (name) => { setActiveModal(name); };
+  const openModal = (name) => { if (name === 'units') setRefreshRequest(v => v + 1); setActiveModal(name); };
   const closeModal = () => {
     setActiveModal(null);
     setGalleryFilter("all");
@@ -1018,7 +1026,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
                 <Image
                   source={imageSource(img)}
                   style={styles.carouselImage}
-                  resizeMode="cover"
+                  resizeMode="stretch"
                   defaultSource={FALLBACK_IMAGE}
                 />
               </ImagePreview>
@@ -1082,13 +1090,13 @@ const PropertyDetailScreen = ({ navigation, route }) => {
             {formattedPrice || "Price on Application"}
           </Text>
           <View style={styles.propertyBadges}>
-            <View style={styles.categoryBadge}>
-              <Building2 size={13} color="#333333" strokeWidth={1.8} />
-              <Text style={styles.categoryLabel}>{projectType}</Text>
+            <View style={[styles.categoryBadge, { backgroundColor: categoryChipColors(project?.category || projectType).backgroundColor }]}>
+              <Building2 size={13} color={categoryChipColors(project?.category || projectType).color} strokeWidth={1.8} />
+              <Text style={[styles.categoryLabel, { color: categoryChipColors(project?.category || projectType).color }]}>{projectType}</Text>
             </View>
-            <View style={styles.statusBadge}>
-              <HardHat size={13} color="#333333" strokeWidth={1.8} />
-              <Text style={styles.statusBadgeText}>{statusLabel(status)}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: statusChipColors(status).backgroundColor }]}>
+              <HardHat size={13} color={statusChipColors(status).color} strokeWidth={1.8} />
+              <Text style={[styles.statusBadgeText, { color: statusChipColors(status).color }]}>{statusLabel(status)}</Text>
             </View>
           </View>
         </View>
@@ -1224,6 +1232,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
         title="Unit Availability"
         subtitle="Browse rooms by block and floor"
       >
+        {project.inventoryImport?.importedAt && <Text style={{ color: '#777', fontSize: 11, marginBottom: 12 }}>Excel synced {new Date(project.inventoryImport.importedAt).toLocaleString()}</Text>}
         <UnitDetails project={project} />
       </BottomSheet>
 
@@ -1376,6 +1385,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     height: "100%",
     width: "100%",
+    // backgroundColor:"red",
+
   },
   dotsRow: {
     bottom: 14,

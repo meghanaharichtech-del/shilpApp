@@ -1,3 +1,4 @@
+import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -493,13 +494,10 @@ export default function OffersScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(
-      () => fetchOffers(false, refreshVersion > 0),
-      0,
-    );
+  useFocusEffect(useCallback(() => {
+    const timer = setTimeout(() => fetchOffers(false, refreshVersion > 0), 0);
     return () => clearTimeout(timer);
-  }, [fetchOffers, refreshVersion]);
+  }, [fetchOffers, refreshVersion]));
 
   const handleDownload = async (offer) => {
     const offerId = offer?._id || offer?.id || offer?.title;

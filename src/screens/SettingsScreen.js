@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -110,32 +109,20 @@ export default function SettingsScreen({ navigation }) {
             icon={ShieldCheck}
             title="Privacy policy"
             subtitle="How your information is protected"
-            onPress={() =>
-              setDialog({
-                title: "Privacy Policy",
-                message:
-                  "Shilp App protects your account, customer leads, and business information in accordance with applicable privacy and real estate regulatory requirements.",
-              })
-            }
+            onPress={() => navigation.navigate('SupportWebViewScreen', { page: 'privacy' })}
           />
           <SettingRow
             icon={FileText}
             title="Terms & conditions"
             subtitle="Channel partner agreement"
-            onPress={() =>
-              setDialog({
-                title: "Terms & Conditions",
-                message:
-                  "Project presentations, client registrations, commissions, and account use are governed by the Shilp channel partner agreement.",
-              })
-            }
+            onPress={() => navigation.navigate('SupportWebViewScreen', { page: 'terms' })}
           />
           <SettingRow
             icon={HelpCircle}
             title="Help & partner support"
-            subtitle="support@shilpgroup.com"
+            subtitle="Get help with your account"
             last
-            onPress={() => Linking.openURL("mailto:support@shilpgroup.com")}
+            onPress={() => navigation.navigate('SupportWebViewScreen', { page: 'help' })}
           />
         </View>
 
@@ -145,7 +132,7 @@ export default function SettingsScreen({ navigation }) {
           <SettingRow
             icon={Trash2}
             title="Delete account"
-            subtitle="Permanently remove your account"
+            subtitle="Disable access; only an admin can reactivate"
             destructive
             last
             onPress={() => navigation.navigate("DeleteAccountScreen")}

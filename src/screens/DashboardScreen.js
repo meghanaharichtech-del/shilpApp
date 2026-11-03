@@ -53,16 +53,22 @@ function MetricArtwork({ variant }) {
   );
 }
 
-function Metric({ label, value, artwork, icon: Icon = Building2 }) {
+function Metric({ label, value, artwork, icon: Icon = Building2, onPress }) {
   return (
-    <View style={styles.metric}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={onPress ? `View ${label.toLowerCase()}` : undefined}
+      style={({ pressed }) => [styles.metric, pressed && { opacity: 0.75 }]}
+    >
       <MetricArtwork variant={artwork} />
       <View style={styles.metricIcon}>
         <Icon size={19} color={theme.colors.blackText} strokeWidth={1.7} />
       </View>
       <Text style={styles.value}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -91,8 +97,8 @@ export default function DashboardScreen({ navigation }) {
     setLoading(true);
     load();
   };
-  const openSearch = (query = "") =>
-    navigation.navigate("SearchScreen", { query, searchKey: Date.now() });
+  const openSearch = (query = "", workingArea) =>
+    navigation.navigate("SearchScreen", { query, workingArea, searchKey: Date.now() });
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <View style={styles.header}>
@@ -148,12 +154,14 @@ export default function DashboardScreen({ navigation }) {
                 artwork="buildings"
                 label="Current projects"
                 value={number(dashboard.overview?.currentProjects)}
+                onPress={() => navigation.navigate("SearchScreen", { query: "", status: "current", searchKey: Date.now() })}
               />
               <Metric
                 icon={CalendarDays}
                 artwork="growth"
                 label="Upcoming projects"
                 value={number(dashboard.overview?.upcomingProjects)}
+                onPress={() => navigation.navigate("SearchScreen", { query: "", status: "coming-soon", searchKey: Date.now() })}
               />
             </View>
           
@@ -192,7 +200,7 @@ export default function DashboardScreen({ navigation }) {
                 key={area.name}
                 style={styles.area}
                 accessibilityRole="button"
-                onPress={() => openSearch(area.name)}
+                onPress={() => openSearch("", area.key || area.name)}
               >
                 <View style={styles.areaIcon}>
                   <MapPin size={19} color={theme.colors.blackText} />

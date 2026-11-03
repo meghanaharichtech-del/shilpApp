@@ -17,11 +17,17 @@ export const FAVORITES_API = BASEURL + "api/favorites";
 export const NOTIFICATIONS_API = BASEURL + "api/notifications";
 export const NOTIFICATION_UNREAD_COUNT_API = BASEURL + "api/notifications/unread-count";
 export const NOTIFICATIONS_READ_ALL_API = BASEURL + "api/notifications/read-all";
+export const OFFERS_API = BASEURL + "api/offers";
 
 // Encode dynamic IDs once, at the endpoint boundary.
 export const PROJECT_DETAIL_API = (id) => PROJECTS_API + "/" + encodeURIComponent(id);
 export const PROJECT_DOCUMENTS_API = (id) => PROJECT_DETAIL_API(id) + "/documents";
 export const FAVORITE_API = (id) => FAVORITES_API + "/" + encodeURIComponent(id);
 export const NOTIFICATION_READ_API = (id) => NOTIFICATIONS_API + "/" + encodeURIComponent(id) + "/read";
-export const OFFERS_API = BASEURL + "api/offers";
 export const OFFER_DETAIL_API = (id) => OFFERS_API + "/" + encodeURIComponent(id);
+
+export const BANNERS_API = BASEURL + "api/banners";
+// Replace these dummy links with your published Help, Terms, and Privacy pages.
+export const HELP_URL = 'https://www.shilpgroup.com/contact-us';
+export const TERMS_URL = 'https://www.shilpgroup.com/terms-and-conditions';
+export const PRIVACY_URL = 'https://www.shilpgroup.com/privacy-policy';

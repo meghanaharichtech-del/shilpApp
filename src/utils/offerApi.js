@@ -10,23 +10,8 @@ export async function getOffers(params = {}) {
   const queryString = query.toString();
   const url = queryString ? `${OFFERS_API}?${queryString}` : OFFERS_API;
 
-  try {
-    const res = await apiRequest(url, "get", undefined, true, { rawResponse: true });
-    return extractOffersList(res);
-  } catch (error) {
-    if (
-      error?.message?.includes("session has expired") ||
-      error?.response?.status === 401
-    ) {
-      try {
-        const res = await apiRequest(url, "get", undefined, false, { rawResponse: true });
-        return extractOffersList(res);
-      } catch (_fallbackError) {
-        throw error;
-      }
-    }
-    throw error;
-  }
+  const res = await apiRequest(url, "get", undefined, true, { rawResponse: true });
+  return extractOffersList(res).filter(offer => offer && offer.isActive !== false);
 }
 
 function extractOffersList(res) {
@@ -36,11 +21,14 @@ function extractOffersList(res) {
   if (Array.isArray(res?.offers)) return res.offers;
   if (Array.isArray(res?.data?.items)) return res.data.items;
   if (Array.isArray(res?.items)) return res.items;
-  return [];
+  throw new Error("The server returned an invalid offer list. Please refresh or update the backend.");
 }
 
-export function getOfferById(id) {
-  return apiRequest(OFFER_DETAIL_API(id), "get", undefined, true);
+export async function getOfferById(id) {
+  const response = await apiRequest(OFFER_DETAIL_API(id), "get", undefined, true, { rawResponse: true });
+  const offer = response?.offer || response?.data?.offer || response?.data;
+  if (!offer?._id) throw new Error("The server did not return the requested offer.");
+  return offer;
 }
 
 export async function downloadOfferFile(offer) {

@@ -27,9 +27,13 @@ export default function CompanyFields({
       const asset = result.assets[0];
       if (!asset.base64 || asset.base64.length * 0.75 > 5 * 1024 * 1024)
         throw new Error("Choose an image smaller than 5 MB.");
-      const mime = asset.mimeType || "image/jpeg";
+      // Edited/compressed base64 can differ from the original asset MIME type.
+      const mime = asset.base64.startsWith('/9j/') ? 'image/jpeg'
+        : asset.base64.startsWith('iVBORw0KGgo') ? 'image/png'
+        : asset.base64.startsWith('UklGR') ? 'image/webp' : null;
       if (!["image/png", "image/jpeg", "image/webp"].includes(mime))
         throw new Error("Choose a PNG, JPEG, or WebP image.");
+      onError("");
       setLogo(`data:${mime};base64,${asset.base64}`);
     } catch (e) {
       onError(e.message);

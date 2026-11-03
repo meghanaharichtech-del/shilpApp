@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from "../utils/mediaUrl";
 import { PROFILE_API } from "../utils/ApiHelper";
 import React, { useCallback, useState } from "react";
 import {
@@ -59,7 +60,7 @@ export default function ProfileScreen({ navigation }) {
         ...data.user,
         phoneNumber: data.user?.phoneNumber || data.user?.phone || null,
         companyName: data.company?.companyName || null,
-        companyLogo: data.company?.logo || null,
+        companyLogo: resolveMediaUrl(data.company?.logo),
       };
       setProfile(normalized);
       await Promise.all([
@@ -96,7 +97,15 @@ export default function ProfileScreen({ navigation }) {
   const initial = profile?.name?.trim()?.charAt(0)?.toUpperCase() || "B";
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-                <View style={styles.header}><Text style={styles.headerTitle}>Profile</Text></View>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Profile</Text>
+        <Pressable
+          onPress={() => navigation.navigate("ProfileEditScreen")}
+          style={styles.editButton}
+        >
+          <Text style={[styles.headerTitle, { color: theme.colors.primaryorange }]}>Edit</Text>
+        </Pressable>
+      </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -110,8 +119,6 @@ export default function ProfileScreen({ navigation }) {
           />
         }
       >
-      
-
         <View style={styles.identity}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{initial}</Text>
@@ -122,12 +129,6 @@ export default function ProfileScreen({ navigation }) {
             </Text>
             <Text style={styles.role}>Channel Partner</Text>
           </View>
-          <Pressable
-            onPress={() => navigation.navigate("ProfileEditScreen")}
-            style={styles.editButton}
-          >
-            <Text style={styles.editText}>Edit</Text>
-          </Pressable>
         </View>
 
         {error ? (
@@ -155,14 +156,14 @@ export default function ProfileScreen({ navigation }) {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Company details</Text>
-          <Pressable onPress={() => navigation.navigate("ProfileEditScreen")}>
+          {/* <Pressable onPress={() => navigation.navigate("ProfileEditScreen")}>
             <Text style={styles.sectionAction}>Edit</Text>
-          </Pressable>
+          </Pressable> */}
         </View>
         <View style={styles.companyCard}>
           {profile?.companyLogo ? (
             <Image
-              source={{ uri: profile.companyLogo }}
+              source={{ uri: resolveMediaUrl(profile.companyLogo) }}
               style={styles.companyLogo}
               resizeMode="cover"
             />
@@ -208,11 +209,29 @@ export default function ProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   screen: { backgroundColor: theme.colors.purewhiteBackground, flex: 1 },
   center: { alignItems: "center", justifyContent: "center" },
-  content: { paddingHorizontal: 16, paddingBottom: 112, gap:10
-   },
- header: { justifyContent: 'center', minHeight: 58, paddingHorizontal: 16 },
-  headerTitle: { color: theme.colors.blackText, fontFamily: theme.fonts.bold, fontSize: 18 },
- 
+  content: { paddingHorizontal: 16, paddingBottom: 112, gap: 10 },
+  header: {
+    // justifyContent: "center",
+    minHeight: 58,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems:"center"
+  },
+  headerTitle: {
+    color: theme.colors.blackText,
+    fontFamily: theme.fonts.bold,
+    fontSize: 18,
+    
+  },
+  editButton: {
+    justifyContent: "center",
+  },
+  editText: {
+    color: theme.colors.orangeColor,
+    fontFamily: theme.fonts.medium,
+    fontSize: 16,
+  },
   identity: {
     alignItems: "center",
     backgroundColor: "#FFFFFF",
@@ -239,17 +258,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 3,
   },
-  editButton: {
-    backgroundColor: "#F3F3F3",
-    borderRadius: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  editText: {
-    color: "#333333",
-    fontFamily: theme.fonts.semiBold,
-    fontSize: 12,
-  },
+  
   sectionTitle: {
     color: "#303030",
     fontFamily: theme.fonts.bold,
