@@ -165,7 +165,7 @@ export default function ProfileScreen({ navigation }) {
             <Image
               source={{ uri: resolveMediaUrl(profile.companyLogo) }}
               style={styles.companyLogo}
-              resizeMode="cover"
+              resizeMode="stretch"
             />
           ) : (
             <View style={styles.companyLogoPlaceholder}>

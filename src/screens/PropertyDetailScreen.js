@@ -1,11 +1,14 @@
-import { categoryChipColors, statusChipColors } from "../utils/propertyChipColors";
-import { formatPropertyPrice } from '../utils/propertyPrice';
-import UnitAvailability from '../components/UnitAvailability';
-import PropertySocialLinks from '../components/PropertySocialLinks';
-import PropertyContact from '../components/PropertyContact';
-import ImagePreview from '../components/ImagePreview';
-import { resolveMediaUrl } from '../utils/mediaUrl';
-import FavoriteHeartButton from '../components/FavoriteHeartButton';
+import {
+  categoryChipColors,
+  statusChipColors,
+} from "../utils/propertyChipColors";
+import { formatPropertyPrice } from "../utils/propertyPrice";
+import UnitAvailability from "../components/UnitAvailability";
+import PropertySocialLinks from "../components/PropertySocialLinks";
+import PropertyContact from "../components/PropertyContact";
+import ImagePreview from "../components/ImagePreview";
+import { resolveMediaUrl } from "../utils/mediaUrl";
+import FavoriteHeartButton from "../components/FavoriteHeartButton";
 import React, {
   useRef,
   useState,
@@ -125,8 +128,12 @@ const extractPincode = (project) => {
     typeof project.address === "string" ? project.address : null,
     typeof project.location === "string" ? project.location : null,
     typeof project.location?.name === "string" ? project.location.name : null,
-    typeof project.location?.address === "string" ? project.location.address : null,
-    typeof project.location?.fullAddress === "string" ? project.location.fullAddress : null,
+    typeof project.location?.address === "string"
+      ? project.location.address
+      : null,
+    typeof project.location?.fullAddress === "string"
+      ? project.location.fullAddress
+      : null,
     typeof project.fullAddress === "string" ? project.fullAddress : null,
     typeof project.city === "string" ? project.city : null,
   ].filter(Boolean);
@@ -174,9 +181,15 @@ const MenuItemRow = ({ icon: Icon, label, subtitle, isLast, onPress }) => (
   </Pressable>
 );
 
-
 // ─── Bottom Sheet Modal ────────────────────────────────────────────────────────
-const BottomSheet = ({ visible, onClose, title, subtitle, children, expanded = false }) => (
+const BottomSheet = ({
+  visible,
+  onClose,
+  title,
+  subtitle,
+  children,
+  expanded = false,
+}) => (
   <Modal
     visible={visible}
     transparent
@@ -186,15 +199,9 @@ const BottomSheet = ({ visible, onClose, title, subtitle, children, expanded = f
   >
     <View style={styles.modalOverlay}>
       <Pressable style={styles.modalBackdrop} onPress={onClose} />
-      <View
-        style={[styles.modalSheet, expanded && styles.documentSheet]}
-      >
+      <View style={[styles.modalSheet, expanded && styles.documentSheet]}>
         {/* Drag Handle */}
-        <Pressable
-          style={styles.dragHandleWrap}
-          onPress={onClose}
-          hitSlop={10}
-        >
+        <Pressable style={styles.dragHandleWrap} onPress={onClose} hitSlop={10}>
           <View style={styles.dragHandle} />
         </Pressable>
         {/* Header */}
@@ -245,42 +252,86 @@ const CategoryChip = ({ label, count, active, onPress }) => (
 // ─── Document Row ──────────────────────────────────────────────────────────────
 const DocumentRow = ({ title, url }) => (
   <View style={styles.inlineDocument}>
-    {(!url || /\.(png|jpe?g|webp)(?:[?#]|$)/i.test(url)) && <Text style={styles.inlineDocumentTitle}>{title}</Text>}
-    {url && /\.(png|jpe?g|webp)(?:[?#]|$)/i.test(url) ? <ImagePreview uri={url} title={title}><Image source={{ uri: url }} style={{ height: 280, width: '100%' }} resizeMode="contain" /><Text style={styles.menuSubtitle}>Tap to view full image</Text></ImagePreview> : url ? <PdfDocumentViewer key={`${url}-${title}`} document={{ url, title }} /> : <Text style={styles.emptyModalText}>Document not uploaded yet</Text>}
+    {(!url || /\.(png|jpe?g|webp)(?:[?#]|$)/i.test(url)) && (
+      <Text style={styles.inlineDocumentTitle}>{title}</Text>
+    )}
+    {url && /\.(png|jpe?g|webp)(?:[?#]|$)/i.test(url) ? (
+      <ImagePreview uri={url} title={title}>
+        <Image
+          source={{ uri: url }}
+          style={{ height: 280, width: "100%" }}
+          resizeMode="contain"
+        />
+        <Text style={styles.menuSubtitle}>Tap to view full image</Text>
+      </ImagePreview>
+    ) : url ? (
+      <PdfDocumentViewer key={`${url}-${title}`} document={{ url, title }} />
+    ) : (
+      <Text style={styles.emptyModalText}>Document not uploaded yet</Text>
+    )}
   </View>
 );
 
 // Compact, data-backed unit cards stay on the project page above resources.
 const UnitDetails = ({ project }) => {
   if (Array.isArray(project?.unitBlocks) && project.unitBlocks.length) {
-    return <View style={styles.unitDetails}>
-      <UnitAvailability key={project._id} blocks={project.unitBlocks} />
-    </View>;
+    return (
+      <View style={styles.unitDetails}>
+        <UnitAvailability key={project._id} blocks={project.unitBlocks} />
+      </View>
+    );
   }
-  const floors = Array.isArray(project?.floorAvailability) ? project.floorAvailability : [];
-  const configurations = Array.isArray(project?.configurations) ? project.configurations : [];
+  const floors = Array.isArray(project?.floorAvailability)
+    ? project.floorAvailability
+    : [];
+  const configurations = Array.isArray(project?.configurations)
+    ? project.configurations
+    : [];
   const rows = floors.length ? floors : configurations;
-  if (!rows.length) return <Text style={styles.emptyModalText}>No unit details added yet.</Text>;
-  return <View style={styles.unitDetails}>
-    <Text style={styles.sectionTitle}>Floor availability</Text>
-    {rows.map((row, index) => {
-      const facts = [
-        { label: 'Floor', value: row.floor, icon: Building2 },
-        { label: 'Type', value: row.configuration || row.name, icon: BedDouble },
-        { label: 'Units', value: row.totalUnits, icon: LayoutGrid },
-        { label: 'Available', value: row.availableUnits, icon: CheckCircle2 },
-        { label: 'Sqft', value: row.areaSqFt ?? row.area ?? row.sqft, icon: Ruler },
-      ].filter(fact => fact.value != null && String(fact.value).trim() !== '');
-      if (!facts.length) return null;
-      return <View key={`unit-${index}`} style={styles.unitFacts}>
-        {facts.map(({ label, value, icon: Icon }) => <View key={label} style={styles.unitFact} accessibilityLabel={`${label}: ${value}`}>
-          <Icon size={22} color="#777777" strokeWidth={1.6} />
-          <Text style={styles.unitFactValue}>{value}</Text>
-          <Text style={styles.unitFactLabel}>{label}</Text>
-        </View>)}
-      </View>;
-    })}
-  </View>;
+  if (!rows.length)
+    return (
+      <Text style={styles.emptyModalText}>No unit details added yet.</Text>
+    );
+  return (
+    <View style={styles.unitDetails}>
+      <Text style={styles.sectionTitle}>Floor availability</Text>
+      {rows.map((row, index) => {
+        const facts = [
+          { label: "Floor", value: row.floor, icon: Building2 },
+          {
+            label: "Type",
+            value: row.configuration || row.name,
+            icon: BedDouble,
+          },
+          { label: "Units", value: row.totalUnits, icon: LayoutGrid },
+          { label: "Available", value: row.availableUnits, icon: CheckCircle2 },
+          {
+            label: "Sqft",
+            value: row.areaSqFt ?? row.area ?? row.sqft,
+            icon: Ruler,
+          },
+        ].filter(
+          (fact) => fact.value != null && String(fact.value).trim() !== "",
+        );
+        if (!facts.length) return null;
+        return (
+          <View key={`unit-${index}`} style={styles.unitFacts}>
+            {facts.map(({ label, value, icon: Icon }) => (
+              <View
+                key={label}
+                style={styles.unitFact}
+                accessibilityLabel={`${label}: ${value}`}
+              >
+                <Icon size={22} color="#777777" strokeWidth={1.6} />
+                <Text style={styles.unitFactValue}>{value}</Text>
+                <Text style={styles.unitFactLabel}>{label}</Text>
+              </View>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
 };
 
 // ─── Construction Timeline Item ────────────────────────────────────────────────
@@ -372,7 +423,11 @@ const PropertyDetailScreen = ({ navigation, route }) => {
     let active = true;
     const fetchDetails = async () => {
       const userData = await StorageUtils.getItem("userData");
-      const token = userData?.token || userData?.accessToken || userData?.data?.token || userData?.data?.accessToken;
+      const token =
+        userData?.token ||
+        userData?.accessToken ||
+        userData?.data?.token ||
+        userData?.data?.accessToken;
       if (!active) return;
       setDetailError("");
       if (!token) throw new Error("Your session has expired.");
@@ -380,54 +435,98 @@ const PropertyDetailScreen = ({ navigation, route }) => {
       const documentsUrl = PROJECT_DOCUMENTS_API(projectId);
       const cachedDetail = projectRequestCache.peek(token, detailUrl);
       const cachedDocuments = projectRequestCache.peek(token, documentsUrl);
-      if (cachedDetail || cachedDocuments) setProject(prev => ({ ...prev, ...cachedDetail, ...cachedDocuments }));
-      const config = { headers: { Authorization: `Bearer ${token}` }, timeout: 30000 };
-      const load = (url, extract) => projectRequestCache.load(token, url, async () => {
-        const response = await axios.get(url, config);
-        if (!response.data?.success) throw new Error("Unable to refresh project details.");
-        return extract(response.data);
-      }, { force: refreshRequest > 0 });
+      if (cachedDetail || cachedDocuments)
+        setProject((prev) => ({
+          ...prev,
+          ...cachedDetail,
+          ...cachedDocuments,
+        }));
+      const config = {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 30000,
+      };
+      const load = (url, extract) =>
+        projectRequestCache.load(
+          token,
+          url,
+          async () => {
+            const response = await axios.get(url, config);
+            if (!response.data?.success)
+              throw new Error("Unable to refresh project details.");
+            return extract(response.data);
+          },
+          { force: refreshRequest > 0 },
+        );
       const results = await Promise.allSettled([
-        load(detailUrl, data => data.project),
-        load(documentsUrl, data => ({ documents: data.documents })),
+        load(detailUrl, (data) => data.project),
+        load(documentsUrl, (data) => ({ documents: data.documents })),
       ]);
       if (!active) return;
-      setProject(prev => ({ ...prev, ...results.reduce((data, result) =>
-        result.status === "fulfilled" ? { ...data, ...result.value } : data, {}) }));
-      if (results.some(result => result.status === "rejected")) {
-        setDetailError("Some project data could not refresh. Showing available data. Pull down to retry.");
+      setProject((prev) => ({
+        ...prev,
+        ...results.reduce(
+          (data, result) =>
+            result.status === "fulfilled" ? { ...data, ...result.value } : data,
+          {},
+        ),
+      }));
+      if (results.some((result) => result.status === "rejected")) {
+        setDetailError(
+          "Some project data could not refresh. Showing available data. Pull down to retry.",
+        );
       }
     };
-    fetchDetails().catch(() => {
-      if (active) setDetailError("Could not refresh project details. Showing available data. Pull down to retry.");
-    }).finally(() => { if (active) setRefreshing(false); });
-    return () => { active = false; };
+    fetchDetails()
+      .catch(() => {
+        if (active)
+          setDetailError(
+            "Could not refresh project details. Showing available data. Pull down to retry.",
+          );
+      })
+      .finally(() => {
+        if (active) setRefreshing(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [projectId, refreshVersion, refreshRequest]);
   const refreshDetails = () => {
     if (refreshing) return;
     setRefreshing(true);
-    setRefreshRequest(version => version + 1);
+    setRefreshRequest((version) => version + 1);
   };
   const [descExpanded, setDescExpanded] = useState(false);
 
   // Modal states
   const [activeModal, setActiveModal] = useState(null);
   // Fetch fresh unit data on reopening the screen and while inventory is visible.
-  useEffect(() => navigation.addListener('focus', () => setRefreshRequest(v => v + 1)), [navigation]);
+  useEffect(
+    () =>
+      navigation.addListener("focus", () => setRefreshRequest((v) => v + 1)),
+    [navigation],
+  );
   useEffect(() => {
-    if (activeModal !== 'units') return;
-    const timer = setInterval(() => setRefreshRequest(v => v + 1), 30000);
+    if (activeModal !== "units") return;
+    const timer = setInterval(() => setRefreshRequest((v) => v + 1), 30000);
     return () => clearInterval(timer);
   }, [activeModal]);
   const [resourceError, setResourceError] = useState(null);
   const openResource = async (url) => {
     if (!url) return;
-    try { await Linking.openURL(url); }
-    catch { setResourceError("Unable to open this link. Please check your browser or PDF viewer."); }
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setResourceError(
+        "Unable to open this link. Please check your browser or PDF viewer.",
+      );
+    }
   };
   const [galleryFilter, setGalleryFilter] = useState("all");
 
-  const openModal = (name) => { if (name === 'units') setRefreshRequest(v => v + 1); setActiveModal(name); };
+  const openModal = (name) => {
+    if (name === "units") setRefreshRequest((v) => v + 1);
+    setActiveModal(name);
+  };
   const closeModal = () => {
     setActiveModal(null);
     setGalleryFilter("all");
@@ -676,24 +775,28 @@ const PropertyDetailScreen = ({ navigation, route }) => {
 
     // 1. If project.documents array exists (from ProjectDocument collection)
     if (Array.isArray(project?.documents)) {
-      project.documents.filter(doc => ["legal", "rera", "approval", "title"].includes(doc?.type)).forEach((doc, idx) => {
-        const fileUrl = doc.fileUrl || doc.url || doc.file || doc.link;
-        const title = doc.title || doc.name || `Document ${idx + 1}`;
-        const type = doc.type || "document";
-        const subtitle =
-          doc.description ||
-          doc.detail ||
-          (type === "rera"
-            ? "RERA registered document"
-            : type === "approval"
-              ? "Government approval & clearance"
-              : type === "title"
-                ? "Title verification document"
-                : type === "legal"
-                  ? "Legal compliance document"
-                  : null);
-        addDoc(title, subtitle, fileUrl, type);
-      });
+      project.documents
+        .filter((doc) =>
+          ["legal", "rera", "approval", "title"].includes(doc?.type),
+        )
+        .forEach((doc, idx) => {
+          const fileUrl = doc.fileUrl || doc.url || doc.file || doc.link;
+          const title = doc.title || doc.name || `Document ${idx + 1}`;
+          const type = doc.type || "document";
+          const subtitle =
+            doc.description ||
+            doc.detail ||
+            (type === "rera"
+              ? "RERA registered document"
+              : type === "approval"
+                ? "Government approval & clearance"
+                : type === "title"
+                  ? "Title verification document"
+                  : type === "legal"
+                    ? "Legal compliance document"
+                    : null);
+          addDoc(title, subtitle, fileUrl, type);
+        });
     }
 
     // 2. If project.legalDocuments is object or array
@@ -809,7 +912,8 @@ const PropertyDetailScreen = ({ navigation, route }) => {
     project?.constructionProgress ||
     project?.updates ||
     (project?.workUpdates?.images || []).map((image, index) => ({
-      title: `Work update ${index + 1}`, images: [image],
+      title: `Work update ${index + 1}`,
+      images: [image],
     }));
 
   // Social media creatives
@@ -823,11 +927,17 @@ const PropertyDetailScreen = ({ navigation, route }) => {
   const renderGalleryGrid = () => (
     <View style={styles.galleryGrid}>
       {filteredGallery.map((img, idx) => (
-        <ImagePreview key={`gal-${idx}`} uri={img.url} images={filteredGallery} title={`Gallery image ${idx + 1}`} style={styles.galleryThumb}>
+        <ImagePreview
+          key={`gal-${idx}`}
+          uri={img.url}
+          images={filteredGallery}
+          title={`Gallery image ${idx + 1}`}
+          style={styles.galleryThumb}
+        >
           <Image
             source={imageSource(img.url)}
             style={styles.galleryThumbImg}
-            resizeMode="cover"
+            resizeMode="stretch"
             defaultSource={FALLBACK_IMAGE}
           />
         </ImagePreview>
@@ -841,9 +951,12 @@ const PropertyDetailScreen = ({ navigation, route }) => {
     </View>
   );
 
-  const renderBrochureContent = () => brochureUrl
-    ? <DocumentRow title={`${projectName} — Brochure`} url={brochureUrl} />
-    : <Text style={styles.emptyModalText}>Brochure not available yet</Text>;
+  const renderBrochureContent = () =>
+    brochureUrl ? (
+      <DocumentRow title={`${projectName} — Brochure`} url={brochureUrl} />
+    ) : (
+      <Text style={styles.emptyModalText}>Brochure not available yet</Text>
+    );
 
   const renderWalkthroughContent = () => (
     <View>
@@ -869,9 +982,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
             <Text style={styles.walkthroughTitle}>
               Experience {projectName} in 3D
             </Text>
-            <Text style={styles.walkthroughSub}>
-              Tap to watch on YouTube
-            </Text>
+            <Text style={styles.walkthroughSub}>Tap to watch on YouTube</Text>
           </View>
         </Pressable>
       ) : (
@@ -890,14 +1001,33 @@ const PropertyDetailScreen = ({ navigation, route }) => {
 
   const renderPlotContent = () => (
     <View>
-      {plotLayout && <DocumentRow title="Master plan" url={buildFullUrl(typeof plotLayout === "string" ? plotLayout : plotLayout?.url)} />}
-      {(project?.floorPlans || []).map((plan, index) => <DocumentRow key={`floor-plan-${index}`} title={plan.title || `Floor plan ${index + 1}`} url={buildFullUrl(plan.pdf || plan.image)} />)}
+      {plotLayout && (
+        <DocumentRow
+          title="Master plan"
+          url={buildFullUrl(
+            typeof plotLayout === "string" ? plotLayout : plotLayout?.url,
+          )}
+        />
+      )}
+      {(project?.floorPlans || []).map((plan, index) => (
+        <DocumentRow
+          key={`floor-plan-${index}`}
+          title={plan.title || `Floor plan ${index + 1}`}
+          url={buildFullUrl(plan.pdf || plan.image)}
+        />
+      ))}
     </View>
   );
 
   const renderLegalContent = () => (
     <View>
-      {project?.brokeragePolicy?.pdfUrl && <DocumentRow icon={FileText} title="Brokerage policy" url={buildFullUrl(project.brokeragePolicy.pdfUrl)} />}
+      {project?.brokeragePolicy?.pdfUrl && (
+        <DocumentRow
+          icon={FileText}
+          title="Brokerage policy"
+          url={buildFullUrl(project.brokeragePolicy.pdfUrl)}
+        />
+      )}
       {legalDocs.map((doc, idx) => (
         <DocumentRow
           key={`doc-${idx}`}
@@ -912,33 +1042,70 @@ const PropertyDetailScreen = ({ navigation, route }) => {
   );
 
   const renderConstructionContent = () => {
-    const updates = Array.isArray(constructionUpdates) ? constructionUpdates : [];
-    const photos = updates.flatMap((update, updateIndex) =>
-      (Array.isArray(update?.images) ? update.images : []).map((image, imageIndex) => ({
-        url: typeof image === "string" ? image : image?.url || image?.image || image?.fileUrl,
-        title: `${update?.title || `Work update ${updateIndex + 1}`} image ${imageIndex + 1}`,
-      }))).filter(photo => resolveMediaUrl(photo.url));
-    return <View>
-      {photos.length > 0 && <View style={[styles.galleryGrid, { marginBottom: 16 }]}>
-        {photos.map((photo, index) => (
-          <ImagePreview key={`construction-photo-${index}`} uri={photo.url} images={photos} title={photo.title} style={styles.galleryThumb}>
-            <Image source={imageSource(photo.url)} style={styles.galleryThumbImg} resizeMode="cover" defaultSource={FALLBACK_IMAGE} />
-          </ImagePreview>
-        ))}
-      </View>}
-      {updates.length > 0 ? (
-        // Plain work-update photos need only the grid; retain actual timeline details.
-        (project?.constructionUpdates || project?.constructionProgress || project?.updates) ? updates.map((update, idx) => (
-          <TimelineItem key={`cu-${idx}`} update={update} isLast={idx === updates.length - 1} />
-        )) : null
-      ) : (
-        <View style={styles.emptyModalState}>
-          <HardHat size={32} color="#CCCCCC" />
-          <Text style={styles.emptyModalText}>No construction updates yet</Text>
-          <Text style={styles.emptyModalSubtext}>Progress updates will be posted as the project develops</Text>
-        </View>
-      )}
-    </View>;
+    const updates = Array.isArray(constructionUpdates)
+      ? constructionUpdates
+      : [];
+    const photos = updates
+      .flatMap((update, updateIndex) =>
+        (Array.isArray(update?.images) ? update.images : []).map(
+          (image, imageIndex) => ({
+            url:
+              typeof image === "string"
+                ? image
+                : image?.url || image?.image || image?.fileUrl,
+            title: `${update?.title || `Work update ${updateIndex + 1}`} image ${imageIndex + 1}`,
+          }),
+        ),
+      )
+      .filter((photo) => resolveMediaUrl(photo.url));
+    return (
+      <View>
+        {photos.length > 0 && (
+          <View style={[styles.galleryGrid, { marginBottom: 16 }]}>
+            {photos.map((photo, index) => (
+              <ImagePreview
+                key={`construction-photo-${index}`}
+                uri={photo.url}
+                images={photos}
+                title={photo.title}
+                style={styles.galleryThumb}
+              >
+                <Image
+                  source={imageSource(photo.url)}
+                  style={styles.galleryThumbImg}
+                  resizeMode="stretch"
+                  defaultSource={FALLBACK_IMAGE}
+                />
+              </ImagePreview>
+            ))}
+          </View>
+        )}
+        {updates.length > 0 ? (
+          // Plain work-update photos need only the grid; retain actual timeline details.
+          project?.constructionUpdates ||
+          project?.constructionProgress ||
+          project?.updates ? (
+            updates.map((update, idx) => (
+              <TimelineItem
+                key={`cu-${idx}`}
+                update={update}
+                isLast={idx === updates.length - 1}
+              />
+            ))
+          ) : null
+        ) : (
+          <View style={styles.emptyModalState}>
+            <HardHat size={32} color="#CCCCCC" />
+            <Text style={styles.emptyModalText}>
+              No construction updates yet
+            </Text>
+            <Text style={styles.emptyModalSubtext}>
+              Progress updates will be posted as the project develops
+            </Text>
+          </View>
+        )}
+      </View>
+    );
   };
 
   const renderCreativesContent = () => (
@@ -953,7 +1120,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
             return (
               <ImagePreview
                 uri={url}
-                title={caption || 'Creative'}
+                title={caption || "Creative"}
                 images={creatives}
                 key={`cr-${idx}`}
                 style={styles.creativeThumb}
@@ -961,7 +1128,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
                 <Image
                   source={imageSource(url)}
                   style={styles.creativeThumbImg}
-                  resizeMode="cover"
+                  resizeMode="stretch"
                   defaultSource={FALLBACK_IMAGE}
                 />
                 {caption && (
@@ -996,7 +1163,13 @@ const PropertyDetailScreen = ({ navigation, route }) => {
         >
           <ArrowLeft size={22} color="#191919" />
         </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={2} accessibilityRole="header">{projectName}</Text>
+        <Text
+          style={styles.headerTitle}
+          numberOfLines={2}
+          accessibilityRole="header"
+        >
+          {projectName}
+        </Text>
         <View style={styles.headerRight}>
           <FavoriteHeartButton project={project} style={styles.headerBtn} />
         </View>
@@ -1005,11 +1178,25 @@ const PropertyDetailScreen = ({ navigation, route }) => {
       <ScrollView
         style={styles.scrollView}
         alwaysBounceVertical
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshDetails} tintColor="#8D5B2E" colors={["#8D5B2E"]} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refreshDetails}
+            tintColor="#8D5B2E"
+            colors={["#8D5B2E"]}
+          />
+        }
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {detailError ? <Text accessibilityRole="alert" style={{ color: "#B3261E", padding: 16 }}>{detailError}</Text> : null}
+        {detailError ? (
+          <Text
+            accessibilityRole="alert"
+            style={{ color: "#B3261E", padding: 16 }}
+          >
+            {detailError}
+          </Text>
+        ) : null}
         {/* ── Image Carousel ── */}
         <View style={styles.carouselWrap}>
           <ScrollView
@@ -1022,7 +1209,12 @@ const PropertyDetailScreen = ({ navigation, route }) => {
             decelerationRate="fast"
           >
             {carouselImages.map((img, index) => (
-              <ImagePreview key={`img-${index}`} uri={img} images={carouselImages} style={styles.imageSlide}>
+              <ImagePreview
+                key={`img-${index}`}
+                uri={img}
+                images={carouselImages}
+                style={styles.imageSlide}
+              >
                 <Image
                   source={imageSource(img)}
                   style={styles.carouselImage}
@@ -1050,10 +1242,7 @@ const PropertyDetailScreen = ({ navigation, route }) => {
                         setSlideIndex(index);
                       }
                     }}
-                    style={[
-                      styles.dot,
-                      isActive && styles.activeDotTrack,
-                    ]}
+                    style={[styles.dot, isActive && styles.activeDotTrack]}
                   >
                     {isActive && (
                       <Animated.View
@@ -1086,22 +1275,68 @@ const PropertyDetailScreen = ({ navigation, route }) => {
         </View>
 
         <View style={styles.propertySummaryRow}>
-          <Text style={[styles.propertyPrice, !formattedPrice && styles.priceOnApplication]}>
+          <Text
+            style={[
+              styles.propertyPrice,
+              !formattedPrice && styles.priceOnApplication,
+            ]}
+          >
             {formattedPrice || "Price on Application"}
           </Text>
           <View style={styles.propertyBadges}>
-            <View style={[styles.categoryBadge, { backgroundColor: categoryChipColors(project?.category || projectType).backgroundColor }]}>
-              <Building2 size={13} color={categoryChipColors(project?.category || projectType).color} strokeWidth={1.8} />
-              <Text style={[styles.categoryLabel, { color: categoryChipColors(project?.category || projectType).color }]}>{projectType}</Text>
+            <View
+              style={[
+                styles.categoryBadge,
+                {
+                  backgroundColor: categoryChipColors(
+                    project?.category || projectType,
+                  ).backgroundColor,
+                },
+              ]}
+            >
+              <Building2
+                size={13}
+                color={
+                  categoryChipColors(project?.category || projectType).color
+                }
+                strokeWidth={1.8}
+              />
+              <Text
+                style={[
+                  styles.categoryLabel,
+                  {
+                    color: categoryChipColors(project?.category || projectType)
+                      .color,
+                  },
+                ]}
+              >
+                {projectType}
+              </Text>
             </View>
-            <View style={[styles.statusBadge, { backgroundColor: statusChipColors(status).backgroundColor }]}>
-              <HardHat size={13} color={statusChipColors(status).color} strokeWidth={1.8} />
-              <Text style={[styles.statusBadgeText, { color: statusChipColors(status).color }]}>{statusLabel(status)}</Text>
+            <View
+              style={[
+                styles.statusBadge,
+                { backgroundColor: statusChipColors(status).backgroundColor },
+              ]}
+            >
+              <HardHat
+                size={13}
+                color={statusChipColors(status).color}
+                strokeWidth={1.8}
+              />
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  { color: statusChipColors(status).color },
+                ]}
+              >
+                {statusLabel(status)}
+              </Text>
             </View>
           </View>
         </View>
 
-         {resources.directions && (
+        {resources.directions && (
           <Pressable
             style={styles.locationRow}
             accessibilityRole="link"
@@ -1132,33 +1367,57 @@ const PropertyDetailScreen = ({ navigation, route }) => {
           </>
         )}
 
-        {(plotLayout || project?.floorPlans?.length > 0) && <View style={styles.menuCard}>
-          <MenuItemRow icon={LayoutGrid} label="Layout & Floor Plans" subtitle="View plan documents" isLast onPress={() => openModal("plots")} />
-        </View>}
+        {(plotLayout || project?.floorPlans?.length > 0) && (
+          <View style={styles.menuCard}>
+            <MenuItemRow
+              icon={LayoutGrid}
+              label="Layout & Floor Plans"
+              subtitle="View plan documents"
+              isLast
+              onPress={() => openModal("plots")}
+            />
+          </View>
+        )}
 
         {/* ── Project Information ── */}
-        {(legalDocs.length > 0 || project?.brokeragePolicy?.pdfUrl || constructionUpdates.length > 0 || creatives.length > 0) && <Text style={styles.sectionTitle}>Project Information</Text>}
-        {(legalDocs.length > 0 || project?.brokeragePolicy?.pdfUrl || constructionUpdates.length > 0 || creatives.length > 0) && <View style={styles.menuCard}>
-          {(legalDocs.length > 0 || project?.brokeragePolicy?.pdfUrl) && <MenuItemRow
-            icon={ShieldCheck}
-            label="Legal Documents"
-            subtitle="Approvals, legal and compliance"
-            onPress={() => openModal("legal")}
-          />}
-          {constructionUpdates.length > 0 && <MenuItemRow
-            icon={HardHat}
-            label="Construction Update"
-            subtitle="Track project progress"
-            onPress={() => openModal("construction")}
-          />}
-          {creatives.length > 0 && <MenuItemRow
-            icon={Send}
-            label="Social Media Creative"
-            subtitle="Marketing assets and creatives"
-            isLast
-            onPress={() => openModal("creatives")}
-          />}
-        </View>}
+        {(legalDocs.length > 0 ||
+          project?.brokeragePolicy?.pdfUrl ||
+          constructionUpdates.length > 0 ||
+          creatives.length > 0) && (
+          <Text style={styles.sectionTitle}>Project Information</Text>
+        )}
+        {(legalDocs.length > 0 ||
+          project?.brokeragePolicy?.pdfUrl ||
+          constructionUpdates.length > 0 ||
+          creatives.length > 0) && (
+          <View style={styles.menuCard}>
+            {(legalDocs.length > 0 || project?.brokeragePolicy?.pdfUrl) && (
+              <MenuItemRow
+                icon={ShieldCheck}
+                label="Legal Documents"
+                subtitle="Approvals, legal and compliance"
+                onPress={() => openModal("legal")}
+              />
+            )}
+            {constructionUpdates.length > 0 && (
+              <MenuItemRow
+                icon={HardHat}
+                label="Construction Update"
+                subtitle="Track project progress"
+                onPress={() => openModal("construction")}
+              />
+            )}
+            {creatives.length > 0 && (
+              <MenuItemRow
+                icon={Send}
+                label="Social Media Creative"
+                subtitle="Marketing assets and creatives"
+                isLast
+                onPress={() => openModal("creatives")}
+              />
+            )}
+          </View>
+        )}
 
         <Text style={styles.sectionTitle}>Contact details</Text>
         <PropertyContact project={project} />
@@ -1232,7 +1491,12 @@ const PropertyDetailScreen = ({ navigation, route }) => {
         title="Unit Availability"
         subtitle="Browse rooms by block and floor"
       >
-        {project.inventoryImport?.importedAt && <Text style={{ color: '#777', fontSize: 11, marginBottom: 12 }}>Excel synced {new Date(project.inventoryImport.importedAt).toLocaleString()}</Text>}
+        {project.inventoryImport?.importedAt && (
+          <Text style={{ color: "#777", fontSize: 11, marginBottom: 12 }}>
+            Excel synced{" "}
+            {new Date(project.inventoryImport.importedAt).toLocaleString()}
+          </Text>
+        )}
         <UnitDetails project={project} />
       </BottomSheet>
 
@@ -1254,7 +1518,10 @@ const PropertyDetailScreen = ({ navigation, route }) => {
         title="Fact Sheet"
         subtitle="Project facts and specifications"
       >
-        <DocumentRow title={project?.factSheet?.title || "Fact Sheet"} url={factSheetUrl} />
+        <DocumentRow
+          title={project?.factSheet?.title || "Fact Sheet"}
+          url={factSheetUrl}
+        />
       </BottomSheet>
 
       {/* ── Walkthrough Modal ── */}
@@ -1308,7 +1575,14 @@ const PropertyDetailScreen = ({ navigation, route }) => {
       >
         {renderCreativesContent()}
       </BottomSheet>
-      <CustomDialog visible={Boolean(resourceError)} title="Cannot open resource" message={resourceError || ""} confirmText="OK" onClose={() => setResourceError(null)} onConfirm={() => setResourceError(null)} />
+      <CustomDialog
+        visible={Boolean(resourceError)}
+        title="Cannot open resource"
+        message={resourceError || ""}
+        confirmText="OK"
+        onClose={() => setResourceError(null)}
+        onConfirm={() => setResourceError(null)}
+      />
     </SafeAreaView>
   );
 };
@@ -1317,20 +1591,98 @@ export default PropertyDetailScreen;
 
 // ─── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  propertySummaryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, marginBottom: 10 },
-  propertyPrice: { color: '#121212', fontFamily: theme.fonts.bold, fontSize: 24, lineHeight: 32, flexGrow: 1, flexShrink: 1 },
-  priceOnApplication: { color: '#555555', fontFamily: theme.fonts.medium, fontSize: 15, lineHeight: 22 },
-  propertyBadges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, flexShrink: 1 },
-  categoryBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F5F5F5', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 6, flexShrink: 1 },
-  categoryLabel: { color: '#444444', fontFamily: theme.fonts.medium, fontSize: 11, textTransform: 'capitalize', flexShrink: 1 },
+  propertySummaryRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 12,
+    rowGap: 8,
+    marginBottom: 10,
+  },
+  propertyPrice: {
+    color: "#121212",
+    fontFamily: theme.fonts.bold,
+    fontSize: 24,
+    lineHeight: 32,
+    flexGrow: 1,
+    flexShrink: 1,
+  },
+  priceOnApplication: {
+    color: "#555555",
+    fontFamily: theme.fonts.medium,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  propertyBadges: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 1,
+  },
+  categoryBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#F5F5F5",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    flexShrink: 1,
+  },
+  categoryLabel: {
+    color: "#444444",
+    fontFamily: theme.fonts.medium,
+    fontSize: 11,
+    textTransform: "capitalize",
+    flexShrink: 1,
+  },
   documentSheet: { height: SCREEN_HEIGHT * 0.88 },
-  inlineDocument: { marginBottom: 12, borderWidth: 1, borderColor: '#E9E9E9', borderRadius: 14, padding: 10, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  inlineDocumentTitle: { fontSize: 14, fontWeight: '600', color: '#191919', paddingHorizontal: 4, paddingTop: 4 },
+  inlineDocument: {
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#E9E9E9",
+    borderRadius: 14,
+    padding: 10,
+    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+  },
+  inlineDocumentTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#191919",
+    paddingHorizontal: 4,
+    paddingTop: 4,
+  },
   unitDetails: { marginBottom: 20, gap: 8 },
-  unitFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 10, borderWidth: 1, borderColor: '#EFE8E0', borderRadius: 14, backgroundColor: '#FFFCF8' },
-  unitFact: { width: '31.5%', flexGrow: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 12, borderRadius: 10, backgroundColor: '#F7F7F7', gap: 5 },
-  unitFactValue: { fontSize: 12, fontWeight: '700', color: '#333333', textAlign: 'center' },
-  unitFactLabel: { fontSize: 10, color: '#777777' },
+  unitFacts: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#EFE8E0",
+    borderRadius: 14,
+    backgroundColor: "#FFFCF8",
+  },
+  unitFact: {
+    width: "31.5%",
+    flexGrow: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: "#F7F7F7",
+    gap: 5,
+  },
+  unitFactValue: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#333333",
+    textAlign: "center",
+  },
+  unitFactLabel: { fontSize: 10, color: "#777777" },
   safeArea: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -1386,7 +1738,6 @@ const styles = StyleSheet.create({
     height: "100%",
     width: "100%",
     // backgroundColor:"red",
-
   },
   dotsRow: {
     bottom: 14,
@@ -1603,7 +1954,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
-    height: SCREEN_HEIGHT * 0.60,
+    height: SCREEN_HEIGHT * 0.6,
     maxHeight: SCREEN_HEIGHT * 0.92,
   },
   dragHandleWrap: {
