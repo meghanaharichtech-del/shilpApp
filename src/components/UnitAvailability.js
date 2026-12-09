@@ -12,7 +12,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronDown, Check, Search, X } from "lucide-react-native";
 
-export default function UnitAvailability({ blocks = [] }) {
+import UnitAvailabilityTotals from "./UnitAvailabilityTotals";
+
+export default function UnitAvailability({ blocks = [], sheetTotals }) {
   const insets = useSafeAreaInsets();
   const [blockIndex, setBlockIndex] = useState(0);
   const [floorIndex, setFloorIndex] = useState(0);
@@ -44,6 +46,7 @@ export default function UnitAvailability({ blocks = [] }) {
   }
   return (
     <View style={styles.container}>
+      <UnitAvailabilityTotals blocks={blocks} sheetTotals={sheetTotals} />
       <View style={styles.selectors}>
         {[
           {

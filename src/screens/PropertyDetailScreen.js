@@ -277,7 +277,11 @@ const UnitDetails = ({ project }) => {
   if (Array.isArray(project?.unitBlocks) && project.unitBlocks.length) {
     return (
       <View style={styles.unitDetails}>
-        <UnitAvailability key={project._id} blocks={project.unitBlocks} />
+        <UnitAvailability
+          key={project._id}
+          blocks={project.unitBlocks}
+          sheetTotals={project.inventoryImport?.sheetTotals}
+        />
       </View>
     );
   }

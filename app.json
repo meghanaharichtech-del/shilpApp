@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.meghana1904.shilpApp"
+      "bundleIdentifier": "com.shilp.sales"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +17,7 @@
         "backgroundImage": "./assets/splash-icon.jpeg",
         "monochromeImage": "./assets/splash-icon.jpeg"
       },
-      "package": "com.meghana1904.shilpApp"
+      "package": "com.shilp.sales"
     },
     "web": {
       "favicon": "./assets/favicon.png"
