@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { ImageBackground } from 'react-native';
 import { StorageUtils } from '../utils/StorageUtils';
 
-const MIN_SPLASH_DURATION_MS = 700;
+const MIN_SPLASH_DURATION_MS = 7000;
 
 export default function SplashScreen({ navigation }) {
   useEffect(() => {
@@ -28,5 +28,5 @@ export default function SplashScreen({ navigation }) {
     return () => { active = false; };
   }, [navigation]);
 
-  return <ImageBackground source={require('../assets/SplashScreenimg.png')} style={{ flex: 1 }} />;
+  return <ImageBackground source={require('../assets/SplashScreenImg1.png')} style={{ flex: 1 }} />;
 }

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Shilp",
-    "slug": "shilpApp",
-    "version": "1.0.1",
+    "name": "Shilp Sales",
+    "slug": "shilp-sales",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/splash-icon.jpeg",
     "userInterfaceStyle": "light",
@@ -11,6 +11,7 @@
       "bundleIdentifier": "com.shilp.sales"
     },
     "android": {
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/splash-icon.jpeg",
