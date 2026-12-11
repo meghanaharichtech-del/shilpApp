@@ -1,9 +1,14 @@
+
 {
+  "cli": {
+    "appVersionSource": "local"
+  },
   "build": {
     "release": {
-      "distribution": "internal",
+      "distribution": "store",
+      "autoIncrement": false,
       "android": {
-        "buildType": "apk"
+        "buildType": "app-bundle"
       }
     }
   }

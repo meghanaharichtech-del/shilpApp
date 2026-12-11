@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Shilp Sales",
-    "slug": "shilp-sales",
+    "slug": "shilpApp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/splash-icon.jpeg",
