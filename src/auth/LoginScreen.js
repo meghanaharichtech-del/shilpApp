@@ -21,7 +21,7 @@ export default function LoginScreen({ navigation, route }) {
     setError('');
     try {
       const data = await apiRequest(LOGIN_API, 'post', contactBody(channel, email, phone));
-     console.log("----- login url", LOGIN_API);
+     isDebug && console.log("----- login url", LOGIN_API);
       
      isDebug && console.log("------- login", data);
       

@@ -30,6 +30,7 @@ import { useNotifications } from "../context/NotificationContext";
 import { useDataRefresh } from "../context/DataRefreshContext";
 import { apiError, apiRequest } from "../utils/brokerApi";
 import { theme } from "../utils/theme";
+import { isDebug } from "../utils/StorageUtils";
 
 const number = (value) => Number(value || 0).toLocaleString("en-IN");
 // Decorative silhouettes stay behind the content and out of the accessibility tree.
@@ -82,7 +83,7 @@ export default function DashboardScreen({ navigation }) {
     () =>
       apiRequest(DASHBOARD_API, "get", undefined, true)
         .then((data) => {
-          console.log("dashboard data from backend",data);
+          isDebug && console.log("dashboard data from backend",data);
           setDashboard(data);
           setError("");
         })
