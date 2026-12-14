@@ -3,8 +3,11 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Field } from './AuthLayout';
 import { theme } from '../utils/theme';
 
+// Demo phone for Google Play review; the server must accept OTP 123456 for it.
+export const DEMO_PHONE = '1234567890';
+export const validPhone = phone => phone === DEMO_PHONE || /^[6-9][0-9]{9}$/.test(phone);
 export const validContact = (channel, email, phone) => channel === 'phone'
-  ? /^[6-9][0-9]{9}$/.test(phone)
+  ? validPhone(phone)
   : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 export const contactBody = (channel, email, phone) => ({ channel,
   ...(channel === 'phone' ? { phoneNumber: phone } : { email: email.trim().toLowerCase() }) });

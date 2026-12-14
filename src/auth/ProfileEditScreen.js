@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import AuthLayout, { Field, styles } from "../components/AuthLayout";
 import CompanyFields, { validCompany } from "../components/CompanyFields";
+import { validPhone } from "../components/AuthContactField";
 import { apiRequest, apiError, saveSession } from "../utils/brokerApi";
 export default function ProfileEditScreen({ navigation }) {
   const [name, setName] = useState(""),
@@ -43,7 +44,7 @@ export default function ProfileEditScreen({ navigation }) {
   async function verifyContact(channel, code) {
     if (loading || contactBusy || !loaded) return;
     const value = channel === 'email' ? email.trim().toLowerCase() : phone;
-    if (channel === 'email' ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) : !/^[6-9][0-9]{9}$/.test(value)) {
+    if (channel === 'email' ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) : !validPhone(value)) {
       setError('Enter a valid email or 10-digit Indian mobile number.'); return;
     }
     if (code && (contactChannel !== channel || contactValue !== value || !/^\d{6}$/.test(code))) {
