@@ -4,19 +4,22 @@
     "slug": "shilpApp",
     "version": "1.0.3",
     "orientation": "portrait",
-    "icon": "./assets/splash-icon.jpeg",
+    "icon": "./assets/splash-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.shilp.sales"
+      "bundleIdentifier": "com.shilp.sales",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/splash-icon.jpeg",
-        "backgroundImage": "./assets/splash-icon.jpeg",
-        "monochromeImage": "./assets/splash-icon.jpeg"
+        "foregroundImage": "./assets/splash-icon.png",
+        "backgroundImage": "./assets/splash-icon.png",
+        "monochromeImage": "./assets/splash-icon.png"
       },
       "package": "com.shilp.sales"
     },
@@ -33,12 +36,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.jpeg",
-    "imageWidth": 1,
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 1,
           "resizeMode": "cover",
           "backgroundColor": "#E6F4FE",
           "dark": {
-            "image": "./assets/splash-icon.jpeg",
+            "image": "./assets/splash-icon.png",
             "backgroundColor": "#000000"
           }
         }
@@ -61,6 +64,9 @@
       },
       "eas": {
         "projectId": "82a61e95-46c2-44fe-82ad-80c3134e943f"
+      },
+      "expo-status-bar": {
+        "style": "dark"
       }
     }
   }
