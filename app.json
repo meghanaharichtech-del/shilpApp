@@ -7,7 +7,7 @@
     "icon": "./assets/splash-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.shilp.sales",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
