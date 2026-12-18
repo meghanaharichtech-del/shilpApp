@@ -1,7 +1,7 @@
 import ResourceActions from './ResourceActions';
 import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, FlatList, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { X, Minus, Plus, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { resolveMediaUrl } from '../utils/mediaUrl';
 
@@ -19,6 +19,10 @@ function PhotoPage({ photo, width, height, zoom }) {
     {failed && <View style={styles.failure}><Text style={styles.label}>Unable to load this image.</Text><Pressable accessibilityRole="button" style={styles.button} onPress={() => { setFailed(false); setLoading(true); setRetry(value => value + 1); }}><Text style={styles.label}>Retry</Text></Pressable></View>}
   </View>;
 }
+
+// Window-level insets: the app's nested SafeAreaProviders report 0 at the top, and a Modal sits outside App.js's padding.
+// Android's Modal already sits inside the system bars, so only iOS needs the padding.
+const WINDOW_INSETS = Platform.OS === 'ios' ? (initialWindowMetrics?.insets ?? { top: 0, bottom: 0 }) : { top: 0, bottom: 0 };
 
 function PhotoGallery({ uri, title, images, onClose }) {
   const { width, height } = useWindowDimensions();
@@ -41,7 +45,7 @@ function PhotoGallery({ uri, title, images, onClose }) {
     setIndex(next);
     list.current?.scrollToIndex({ index: next, animated: true });
   };
-  return <SafeAreaView style={styles.screen}>
+  return <View style={[styles.screen, { paddingBottom: WINDOW_INSETS.bottom, paddingTop: WINDOW_INSETS.top }]}>
     <View style={styles.header}>
       <Text numberOfLines={2} style={styles.title}>{photo?.title || title}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Close image" style={styles.button} onPress={onClose}><X color="white" size={24} /></Pressable>
@@ -65,7 +69,7 @@ function PhotoGallery({ uri, title, images, onClose }) {
       <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" disabled={zoom === 3} style={[styles.button, zoom === 3 && styles.disabled]} onPress={() => setZoom(value => Math.min(3, value + 0.5))}><Plus color="white" /></Pressable>
     </View>
     {zoom > 1 && photos.length > 1 && <Text style={styles.hint}>Zoom out to swipe, or use the arrows</Text>}
-  </SafeAreaView>;
+  </View>;
 }
 
 export default function ImagePreview({ uri, title = 'Project image', images, style, children }) {

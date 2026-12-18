@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
-import { ImageBackground } from 'react-native';
+import { ImageBackground, Modal } from 'react-native';
 import { StorageUtils } from '../utils/StorageUtils';
 
-const MIN_SPLASH_DURATION_MS = 7000;
+const MIN_SPLASH_DURATION_MS = 700;
 
 export default function SplashScreen({ navigation }) {
   useEffect(() => {
@@ -28,5 +28,9 @@ export default function SplashScreen({ navigation }) {
     return () => { active = false; };
   }, [navigation]);
 
-  return <ImageBackground source={require('../assets/SplashScreenImg1.png')} style={{ flex: 1 }} />;
+  return (
+    <Modal visible transparent animationType="none" statusBarTranslucent>
+      <ImageBackground source={require('../assets/SplashScreen4.png')} resizeMode="cover" style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} />
+    </Modal>
+  );
 }

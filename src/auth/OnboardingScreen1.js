@@ -10,6 +10,7 @@ import {
   Easing,
   AppState,
   FlatList,
+  Modal,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
@@ -115,6 +116,7 @@ const OnboardingScreen1 = ({ navigation }) => {
   }), [])
 
   return (
+    <Modal visible transparent animationType="none" statusBarTranslucent>
     <View style={styles.container}>
       <FlatList
         ref={flatListRef}
@@ -151,6 +153,7 @@ const OnboardingScreen1 = ({ navigation }) => {
         </TouchableOpacity>
       </SafeAreaView>
     </View>
+    </Modal>
   )
 }
 
