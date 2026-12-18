@@ -709,7 +709,7 @@ const HomeScreen = ({ navigation, route, searchMode = false }) => {
             }}
           >
             <Image
-              source={require("../../assets/splash-icon.png")}
+              source={require("../../assets/headerIcon.png")}
               style={{ width: 110, height: 40 }}
             />
           </View>
